@@ -1,0 +1,38 @@
+# Core
+torch==2.3.1
+torch-geometric==2.5.3
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.13.1
+
+# Graph / retrieval
+networkx==3.3
+faiss-cpu==1.8.0
+node2vec==0.4.6
+
+# Classical ML
+scikit-learn==1.5.1
+xgboost==2.1.1
+shap==0.46.0
+
+# Data infra clients
+psycopg[binary]==3.2.1
+redis==5.0.7
+boto3==1.34.150
+
+# Serving
+fastapi==0.111.1
+uvicorn[standard]==0.30.3
+pydantic==2.8.2
+pydantic-settings==2.4.0
+
+# Optional
+mlflow==2.15.1
+# pyspark==3.5.1   # uncomment if running the optional Spark demo job
+
+# Dev
+pytest==8.3.2
+ruff==0.5.5
+ipykernel==6.29.5
+umap-learn==0.5.6
+matplotlib==3.9.1

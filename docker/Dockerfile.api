@@ -1,0 +1,56 @@
+# API service Dockerfile.
+#
+# WHY multi-stage:
+#   Stage 1 (builder) installs deps + compiles wheels. Stage 2 (runtime)
+#   copies only what's needed for serving. Final image is ~1 GB smaller
+#   than a naive single-stage build.
+#
+# Build from repo root:
+#   docker build -f docker/Dockerfile.api -t graph-integrity-api .
+
+# ---- Stage 1: builder ----
+FROM python:3.11-slim AS builder
+
+# WHY --no-cache-dir + upgrade pip in one layer:
+#   Each RUN is a layer; combining them (with &&) keeps the image slim.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir \
+       torch-cluster torch-sparse torch-scatter \
+       -f https://data.pyg.org/whl/torch-2.3.0+cpu.html
+
+# ---- Stage 2: runtime ----
+FROM python:3.11-slim
+
+# WHY create a non-root user:
+#   Security best practice. If our API is compromised, attacker doesn't
+#   get root inside the container. Doesn't cost us anything.
+RUN useradd --create-home --shell /bin/bash app
+
+WORKDIR /app
+
+# Copy Python installs from builder
+COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Copy source + models (models are baked in; alternative is to pull from S3
+# at boot — see scripts/deploy_aws.py for that path)
+COPY src /app/src
+COPY models /app/models
+
+USER app
+EXPOSE 8080
+
+# WHY --workers 1 for a portfolio demo:
+#   Each worker loads the models into RAM (~200 MB). More workers → more
+#   RAM. In production behind a load balancer you'd raise this.
+CMD ["uvicorn", "src.serving.main:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8080", \
+     "--workers", "1"]

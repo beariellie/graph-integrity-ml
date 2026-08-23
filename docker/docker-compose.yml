@@ -1,0 +1,161 @@
+# docker-compose.yml — Local infrastructure for graph-integrity-ml
+#
+# WHY this file exists (before any ML code):
+#   Reproducibility. One command (`docker-compose up -d`) gives every developer
+#   / recruiter / future-you the same Postgres 16 + Redis 7 setup we built
+#   the ML against — no "works on my machine" bugs.
+#
+# What lives where:
+#   Postgres  — node/edge/feature tables + labels + predictions history
+#               (relational store; feature store lives here)
+#   Redis     — hot embedding cache + hot prediction cache + FAISS k-NN cache
+#               (in-memory KV; serving layer reads here first)
+#
+# Bring it up:
+#   cd docker
+#   docker-compose up -d          # detached, in the background
+#   docker-compose ps             # both services should show STATUS "healthy"
+#   docker-compose logs -f postgres    # tail postgres logs
+#   docker-compose down                # stop containers; keeps named volumes
+#   docker-compose down -v             # stop AND wipe volumes (fresh DB)
+
+services:
+  # ---------- POSTGRES ----------------------------------------------------
+  # WHY the "postgres" service name: this becomes the DNS hostname on the
+  # internal docker network. Python clients connect to "postgres:5432", not
+  # "localhost:5432", when running inside another compose service later.
+  postgres:
+    # WHY 16-alpine:
+    #   - v16 = current LTS (v17 dropped in 2024 but still adopting)
+    #   - -alpine = musl-libc image, ~80 MB vs ~450 MB for glibc variant.
+    #     Faster docker pull, less disk. No compatibility risk for a database
+    #     container (compatibility only matters if we were installing Python
+    #     wheels inside — we're not; the DB is a leaf service).
+    image: postgres:16-alpine
+
+    # WHY explicit container_name:
+    #   Makes `docker exec -it graph-integrity-postgres psql ...` predictable.
+    #   Default Docker names look like "docker_postgres_1" and change on
+    #   compose project renames.
+    container_name: graph-integrity-postgres
+
+    # WHY these creds hardcoded (dev-only):
+    #   docker-compose is LOCAL dev only. In real production, these come from
+    #   a secrets manager (AWS Secrets Manager, HashiCorp Vault, etc.). For a
+    #   portfolio local demo, hardcoding is fine and keeps the file readable.
+    #   If we ever push this to a shared machine, we move these to .env.
+    environment:
+      POSTGRES_USER: graph
+      POSTGRES_PASSWORD: graph
+      POSTGRES_DB: graph_integrity
+
+    # WHY 5432 mapped to 5432:
+    #   Standard Postgres port; matches what psql/DBeaver expect out of the
+    #   box. If you already run a native postgres on 5432, change the LEFT
+    #   side (e.g., "5433:5432") — that binds the CONTAINER's 5432 to the
+    #   HOST's 5433, avoiding a conflict.
+    ports:
+      - "5432:5432"
+
+    # WHY named volume (not bind mount):
+    #   Named volumes (managed by docker) work identically across
+    #   macOS/Linux/Windows and survive `docker-compose down`. Bind mounts
+    #   like `./pgdata:/var/lib/postgresql/data` go through the macOS Docker
+    #   VM's shared filesystem, which adds massive fsync latency — Postgres
+    #   can be 10× slower. Named volume is the correct choice for a DB.
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+    # WHY a healthcheck:
+    #   Downstream code (init_db.py, training scripts, CI) can wait for the
+    #   DB to be *ready to accept queries*, not just "container started".
+    #   Without this we race migrations against Postgres still booting.
+    #   pg_isready is the standard tool for this — exits 0 when the DB
+    #   accepts connections.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U graph -d graph_integrity"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    # WHY restart policy "unless-stopped":
+    #   If the container crashes, docker restarts it. If YOU explicitly stop
+    #   it (`docker-compose stop`), docker leaves it stopped. "always" would
+    #   restart even after your intentional stop — annoying during dev.
+    restart: unless-stopped
+
+  # ---------- REDIS -------------------------------------------------------
+  redis:
+    # WHY 7-alpine (not redis:8-rc, not redis-stack):
+    #   - v7 = stable LTS; v8 still release candidate as of mid-2026
+    #   - vanilla redis (not -stack): we only need string GET/SET + TTL for
+    #     caching embeddings and predictions. redis-stack bundles JSON,
+    #     search, timeseries, graph modules — extra weight we don't use.
+    image: redis:7-alpine
+    container_name: graph-integrity-redis
+
+    ports:
+      - "6379:6379"
+
+    # WHY persist redis data at all (for a cache?):
+    #   In pure cache mode you could skip this and treat redis as ephemeral.
+    #   But we'll also cache things like precomputed FAISS k-NN results that
+    #   are cheap to reproduce but nice to survive a restart. Volume gives us
+    #   the option; if it becomes a problem we drop the volume line.
+    volumes:
+      - redis_data:/data
+
+    # WHY these command args:
+    #   --appendonly no       : disables AOF persistence (we're OK losing
+    #                           cache on crash; RDB snapshots are enough)
+    #   --maxmemory 512mb     : caps memory so redis doesn't grow forever
+    #   --maxmemory-policy allkeys-lru
+    #                         : when full, evict least-recently-used keys of
+    #                           ANY kind (as opposed to volatile-lru which
+    #                           only evicts keys with a TTL set). For a
+    #                           cache, allkeys-lru is almost always right.
+    command: >
+      redis-server
+      --appendonly no
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+  # ---------- API (built from ../ context via Dockerfile.api) -------------
+  # WHY optional (`profiles: [api]`):
+  #   During dev you typically run uvicorn directly (--reload for hot
+  #   iteration). The container is for end-to-end demos + eventual EC2
+  #   deployment. Bring it up with:  docker-compose --profile api up
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: graph-integrity-api
+    profiles: ["api"]
+    ports:
+      - "8080:8080"
+    environment:
+      # WHY host.docker.internal (not "postgres"/"redis"):
+      #   `postgres` / `redis` are the compose DNS names — those work if
+      #   the API is in the same compose network. We keep both options
+      #   below and let the runtime pick via env override.
+      DATABASE_URL: "postgresql://graph:graph@postgres:5432/graph_integrity"
+      REDIS_URL:    "redis://redis:6379/0"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    restart: unless-stopped
+
+# WHY declare volumes at the bottom:
+#   Volumes referenced under services.<name>.volumes must be declared here to
+#   exist as named volumes. Docker creates them on first `up` if missing.
+volumes:
+  pg_data:
+  redis_data:

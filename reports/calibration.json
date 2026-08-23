@@ -1,0 +1,56 @@
+{
+  "xgb_before": {
+    "name": "xgb_before",
+    "threshold": 0.5,
+    "f1_macro": 0.7258,
+    "f1_pos": 0.4919,
+    "precision_pos": 0.3427,
+    "recall_pos": 0.8714,
+    "auroc": 0.9633
+  },
+  "xgb_after_platt_default_t": {
+    "name": "xgb_after_platt_default_t",
+    "threshold": 0.5,
+    "f1_macro": 0.4894,
+    "f1_pos": 0.0,
+    "precision_pos": 0.0,
+    "recall_pos": 0.0,
+    "auroc": 0.9633
+  },
+  "xgb_after_platt_optimal_t": {
+    "name": "xgb_after_platt_optimal_t",
+    "threshold": 0.14,
+    "f1_macro": 0.7422,
+    "f1_pos": 0.5182,
+    "precision_pos": 0.38,
+    "recall_pos": 0.8143,
+    "auroc": 0.9633
+  },
+  "gs_before": {
+    "name": "gs_before",
+    "threshold": 0.5,
+    "f1_macro": 0.7637,
+    "f1_pos": 0.5561,
+    "precision_pos": 0.4222,
+    "recall_pos": 0.8143,
+    "auroc": 0.9167
+  },
+  "gs_after_platt_default_t": {
+    "name": "gs_after_platt_default_t",
+    "threshold": 0.5,
+    "f1_macro": 0.5615,
+    "f1_pos": 0.1446,
+    "precision_pos": 0.4615,
+    "recall_pos": 0.0857,
+    "auroc": 0.9167
+  },
+  "gs_after_platt_optimal_t": {
+    "name": "gs_after_platt_optimal_t",
+    "threshold": 0.09,
+    "f1_macro": 0.763,
+    "f1_pos": 0.5545,
+    "precision_pos": 0.4242,
+    "recall_pos": 0.8,
+    "auroc": 0.9167
+  }
+}

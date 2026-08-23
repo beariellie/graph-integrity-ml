@@ -1,0 +1,16 @@
+{
+  "kmeans": {
+    "k": 8,
+    "ari_vs_labels": 0.0091,
+    "silhouette": 0.0065
+  },
+  "dbscan": {
+    "eps": 0.5,
+    "min_samples": 5,
+    "n_clusters": 0,
+    "n_noise_points": 8405,
+    "ari_vs_labels": 0.0
+  },
+  "embedding_dim": 128,
+  "n_nodes": 8405
+}

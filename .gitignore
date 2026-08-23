@@ -1,0 +1,48 @@
+# Data — never commit raw or processed datasets
+data/raw/
+data/processed/
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Models / artifacts
+models/
+*.pt
+*.pth
+*.pkl
+*.faiss
+*.index
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# Docker / local
+.env
+.env.local
+*.log
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+
+# Private study notes — never commit
+docs/notes_private/
+docs/notes_private*.md
