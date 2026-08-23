@@ -1,4 +1,4 @@
-# graph-integrity-ml
+# Graphml-fake-account-detection
 
 Graph-based fake-account detection on the public BOND-Weibo social graph. GNN classifier plus a FAISS retrieval path for expanding known-bad neighborhoods — the "given one flagged account, find k similar-behavior accounts" workflow that trust-and-safety analysts actually use.
 
@@ -149,7 +149,7 @@ All metrics in `reports/*.json` (xgb, graphsage, n2v_clustering, faiss_retrieval
 ## Layout
 
 ```
-graph-integrity-ml/
+Graphml-fake-account-detection/
 ├── docker/                    # Postgres + Redis compose file
 ├── scripts/                   # entrypoints — download, ingest, train, ablate
 ├── src/

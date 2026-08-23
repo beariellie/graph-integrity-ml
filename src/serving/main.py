@@ -113,7 +113,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="graph-integrity-ml",
+    title="Graphml-fake-account-detection",
     description="Fake-account risk scoring + similar-account retrieval on the BOND-Weibo graph.",
     lifespan=lifespan,
 )

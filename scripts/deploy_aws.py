@@ -1,5 +1,5 @@
 """
-AWS deployment guide + helpers for graph-integrity-ml.
+AWS deployment guide + helpers for Graphml-fake-account-detection.
 
 This script IS the deployment doc. Run it with `--plan` to print the manual
 commands you'd execute. Run it with `--execute` to actually run them (requires
@@ -57,8 +57,8 @@ chmod +x /usr/local/bin/docker-compose
 
 # 2. Clone the repo
 cd /home/ec2-user
-git clone https://github.com/beariellie/graph-integrity-ml.git
-cd graph-integrity-ml
+git clone https://github.com/beariellie/Graphml-fake-account-detection.git
+cd Graphml-fake-account-detection
 
 # 3. Pull models from S3 (bucket must exist; IAM instance role needs s3:GetObject)
 mkdir -p models

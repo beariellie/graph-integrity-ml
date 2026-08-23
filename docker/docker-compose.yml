@@ -1,4 +1,4 @@
-# docker-compose.yml — Local infrastructure for graph-integrity-ml
+# docker-compose.yml — Local infrastructure for Graphml-fake-account-detection
 #
 # WHY this file exists (before any ML code):
 #   Reproducibility. One command (`docker-compose up -d`) gives every developer

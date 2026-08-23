@@ -1,5 +1,5 @@
 """
-Download the BOND-Weibo dataset used by graph-integrity-ml.
+Download the BOND-Weibo dataset used by Graphml-fake-account-detection.
 
 WHY a script (not a README curl block):
   Reproducibility. One command pulls the dataset, verifies the checksum, and

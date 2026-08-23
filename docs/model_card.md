@@ -1,4 +1,4 @@
-# Model Card — graph-integrity-ml
+# Model Card — Graphml-fake-account-detection
 
 Format: Mitchell et al. (2019) "Model Cards for Model Reporting"
 Version: v0.1 · 2026-08-02
@@ -7,7 +7,7 @@ Version: v0.1 · 2026-08-02
 
 | | |
 |---|---|
-| **Name** | graph-integrity-ml (bundles two models) |
+| **Name** | Graphml-fake-account-detection (bundles two models) |
 | **Version** | 0.1 |
 | **Models** | (a) XGBoost tabular baseline; (b) GraphSAGE inductive GNN classifier |
 | **Owner** | Hathaway Goh Yi Qing (NTU DS&E) |
