@@ -93,7 +93,7 @@ All numbers on the BOND-Weibo test split (1,683 nodes, 70 anomalies, seed=42 str
 | Node2Vec + K-means | n/a (unsupervised) | n/a | n/a | n/a | n/a | **ARI vs labels = 0.0091** (near-random). Structural position alone does not separate anomalies on this dataset. Signal lives in the 400-d BOND attribute vector — this null result is what motivates the GraphSAGE + attributes headline. |
 | **GraphSAGE** | **0.7637** | **0.5561** | 0.9167 | 0.4267 | **0.43** | 2 layers, 128 hidden, mean-agg, NeighborLoader fanout=(15,10), weighted-BCE (pos_weight=23.24), early stop patience=15. **F1-macro +0.0379 vs XGBoost.** |
 
-**The nuance to notice.** GraphSAGE wins on F1-macro / F1-pos / recall / P@100 but LOSES on AUROC / PR-AUC. At threshold 0.5 the GNN is more decisive — it uses neighborhood signal to flag borderline anomalies more aggressively (recall 0.81 vs 0.87 raw XGBoost). But its threshold-independent ranking is slightly worse than XGBoost's — the tree model produces smoother probability scores. Platt calibration + threshold tuning below reports the honest cross-model comparison.
+GraphSAGE wins on F1-macro / F1-pos / recall / P@100 but LOSES on AUROC / PR-AUC. At threshold 0.5 the GNN is more decisive — it uses neighborhood signal to flag borderline anomalies more aggressively (recall 0.81 vs 0.87 raw XGBoost). But its threshold-independent ranking is slightly worse than XGBoost's — the tree model produces smoother probability scores. Platt calibration + threshold tuning below reports the honest cross-model comparison.
 
 Confusions (test):
 - XGBoost:   TP=61 · FP=117 · FN=9 · TN=1,496
@@ -132,7 +132,7 @@ Both models were trained without calibration. Platt scaling on val, then grid-se
 | XGBoost | F1 0.7258 | F1 0.4894 (all-neg) | F1 **0.7422** (t=0.14) |
 | GraphSAGE | F1 0.7637 | F1 0.5615 | F1 **0.7630** (t=0.09) |
 
-**Gotcha worth naming.** After Platt scaling — which rescales scores toward the ~4% class prior — almost nothing crosses the naive 0.5 threshold, so F1 collapses. This is a common surprise. Fix: always tune the threshold on val AFTER calibration.
+After Platt scaling — which rescales scores toward the ~4% class prior — almost nothing crosses the naive 0.5 threshold, so F1 collapses. This is a common surprise. Fix: always tune the threshold on val AFTER calibration.
 
 Post-calibration + threshold tuning, the GraphSAGE→XGBoost delta shrinks from +0.0379 to +0.0208 — GraphSAGE still wins, more honestly.
 
