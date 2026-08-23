@@ -14,8 +14,9 @@ Optional: PySpark (one demo job) · MLflow · GitHub Actions · GNNExplainer.
 
 ## Dataset
 
-**BOND-Weibo** — Liu et al., NeurIPS 2022. 8,405 users, 407,963 edges, 400 features, 868 anomalies.
-Fully public — no forms, no signup.
+**BOND-Weibo** (NeurIPS 2022 D&B, PyGOD): 8,405 users, 407,963 hashtag co-mention edges, 400 attribute features, 347 anomalies (4.13%). Fully public — no forms, no signup.
+
+> The paper reports 868 anomalies but the actual file has 347 — see [Data strategy & edge cases](#data-strategy--edge-cases) below.
 
 Fetch:
 ```bash
@@ -34,6 +35,12 @@ Alternative loader (installs pygod as a side effect):
 from pygod.utils import load_data
 data = load_data("weibo")
 ```
+
+## Data strategy & edge cases
+
+**Dataset bug fix.** The raw PyGOD Weibo benchmark places all 347 anomalies in the default train mask, making supervised validation on the shipped splits impossible. The ingest overrides this with a seed-based **60 / 20 / 20 stratified split** (seed 42, stratified on the anomaly label) so val + test each get their proportional share of positives.
+
+**Feature normalization.** Z-score normalization is applied across all 404 input attributes (4 structural + 400 BOND) before training. GNN neighborhood aggregation averages neighbor features into each node, so unscaled features would let a single high-variance dimension dominate every aggregated vector.
 
 ## Quickstart
 
@@ -86,7 +93,7 @@ All numbers on the BOND-Weibo test split (1,683 nodes, 70 anomalies, seed=42 str
 | Node2Vec + K-means | n/a (unsupervised) | n/a | n/a | n/a | n/a | **ARI vs labels = 0.0091** (near-random). Structural position alone does not separate anomalies on this dataset. Signal lives in the 400-d BOND attribute vector — this null result is what motivates the GraphSAGE + attributes headline. |
 | **GraphSAGE** | **0.7637** | **0.5561** | 0.9167 | 0.4267 | **0.43** | 2 layers, 128 hidden, mean-agg, NeighborLoader fanout=(15,10), weighted-BCE (pos_weight=23.24), early stop patience=15. **F1-macro +0.0379 vs XGBoost.** |
 
-**The nuance to notice.** GraphSAGE wins on F1-macro / F1-pos / recall / P@100 but LOSES on AUROC / PR-AUC. Read: at the 0.5 threshold the GNN is more decisive — it uses neighborhood signal to flag borderline anomalies more aggressively (recall 0.81 vs 0.87 raw XGBoost). But its threshold-independent ranking is slightly worse than XGBoost's — the tree model produces smoother probability scores. Next step: Platt-scale both models' outputs and re-compare on the same operating point.
+**The nuance to notice.** GraphSAGE wins on F1-macro / F1-pos / recall / P@100 but LOSES on AUROC / PR-AUC. At threshold 0.5 the GNN is more decisive — it uses neighborhood signal to flag borderline anomalies more aggressively (recall 0.81 vs 0.87 raw XGBoost). But its threshold-independent ranking is slightly worse than XGBoost's — the tree model produces smoother probability scores. Platt calibration + threshold tuning below reports the honest cross-model comparison.
 
 Confusions (test):
 - XGBoost:   TP=61 · FP=117 · FN=9 · TN=1,496
@@ -146,6 +153,14 @@ All metrics in `reports/*.json` (xgb, graphsage, n2v_clustering, faiss_retrieval
 
 `pytest tests/` — 15 tests covering metrics-from-scratch (cross-checked against sklearn), FAISS retriever behavior, and structural feature correctness on hand-computed fixtures. All green.
 
+## Limitations & future iterations
+
+**Calibration only Platt.** Post-calibration + threshold tuning narrows the GraphSAGE → XGBoost F1-macro delta from **+0.0379** to **+0.0208** (see Calibration section above). Only Platt scaling was tested; isotonic regression, temperature scaling, and calibration-aware training remain future work.
+
+**Adversarial robustness only structural noise.** Only random edge drop was tested (5 / 10 / 20%). Structured attacks like Nettack or Metattack — where an adversary strategically flips edges to move specific nodes across the decision boundary — are a different failure mode entirely and were out of scope.
+
+**Domain transfer.** A social co-mention graph is not a financial transaction network. The structural feature engineering (degree, PageRank, k-core, clustering) and the neighbor-aggregation prior would need to be re-evaluated on any target domain with a fundamentally different edge semantics (e.g., money flows are directed and value-weighted; hashtag co-mentions are undirected and unweighted).
+
 ## Layout
 
 ```
@@ -163,6 +178,3 @@ Graphml-fake-account-detection/
 └── models/                    # gitignored — trained checkpoints
 ```
 
-## License
-
-MIT — see `LICENSE`.
