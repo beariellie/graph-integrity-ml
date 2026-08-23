@@ -83,7 +83,7 @@ All numbers on the BOND-Weibo test split (1,683 nodes, 70 anomalies, seed=42 str
 | Model | F1-macro | F1-pos | AUROC | PR-AUC | P@100 | Notes |
 |---|---|---|---|---|---|---|
 | XGBoost baseline | 0.7258 | 0.4919 | **0.9633** | **0.4610** | 0.40 | 4 structural + 400 BOND features, scale_pos_weight=23.24, best_iter=23 |
-| Node2Vec + K-means | — | — | — | — | — | Unsupervised structural clustering. ARI vs. labels **= 0.0091** — structural position alone does NOT separate anomalies on this dataset; the signal lives in the 400-d BOND attribute vector. |
+| Node2Vec + K-means | n/a (unsupervised) | n/a | n/a | n/a | n/a | **ARI vs labels = 0.0091** (near-random). Structural position alone does not separate anomalies on this dataset. Signal lives in the 400-d BOND attribute vector — this null result is what motivates the GraphSAGE + attributes headline. |
 | **GraphSAGE** | **0.7637** | **0.5561** | 0.9167 | 0.4267 | **0.43** | 2 layers, 128 hidden, mean-agg, NeighborLoader fanout=(15,10), weighted-BCE (pos_weight=23.24), early stop patience=15. **F1-macro +0.0379 vs XGBoost.** |
 
 **The nuance to notice.** GraphSAGE wins on F1-macro / F1-pos / recall / P@100 but LOSES on AUROC / PR-AUC. Read: at the 0.5 threshold the GNN is more decisive — it uses neighborhood signal to flag borderline anomalies more aggressively (recall 0.81 vs 0.87 raw XGBoost). But its threshold-independent ranking is slightly worse than XGBoost's — the tree model produces smoother probability scores. Next step: Platt-scale both models' outputs and re-compare on the same operating point.
